@@ -1,0 +1,29 @@
+{
+  "label": "12/12 Video-Charted Games \u00b7 Nov 3 \u2013 Dec 15, 2026 \u00b7 100% Film-Reconciled",
+  "videoRecord": "11-1",
+  "videoHome": "10-0",
+  "videoRoad": "1-1",
+  "overallRecord": "12-2",
+  "byuPts": 956,
+  "oppPts": 691,
+  "visiblePlayerPts": 950,
+  "preVideoPts": 6,
+  "visibleMinutes": "2379:50",
+  "preVideoMinutes": "20:10",
+  "totalMinutes": "2400:00",
+  "timeouts": 81,
+  "offensiveAtoPpp": 0.962,
+  "defensiveStopPct": 76.9,
+  "audioOnly": [
+    {
+      "date": "2026-11-27",
+      "opponent": "Fairfield",
+      "result": "L 60-62"
+    },
+    {
+      "date": "2026-11-28",
+      "opponent": "Boston College",
+      "result": "W 79-56"
+    }
+  ]
+}
