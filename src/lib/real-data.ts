@@ -91,5 +91,5 @@ export function getProvenance(): ProvenanceFile | null {
 }
 
 export function realDataReady(): boolean {
-  return listBuiltInGames().length === 12 && getRealSeason() !== null;
+  return listBuiltInGames().length === 13 && getRealSeason() !== null;
 }

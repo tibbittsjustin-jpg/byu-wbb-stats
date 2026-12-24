@@ -6,8 +6,8 @@ Full-stack analytics platform for BYU Women's Basketball video-charted statistic
 
 - Season cumulative and individual-game scope switching
 - Overview, players, shot zones, lineups/on-off, timeout ATO, and JSON import
-- Built-in real charted data for all 12 video-charted games and the season rollup
-- JSON import for later games without replacing the built-in 12 unless the same game id is imported
+- Built-in real charted data for all 13 video-charted games and the season rollup
+- JSON import for later games without replacing the built-in 13 unless the same game id is imported
 - SQLite persistence and REST import API
 - Broadcast-only tracking fields render as `N/A (Broadcast)` when null
 

@@ -379,6 +379,7 @@ export function buildDashboard(scope: ScopeId, requestedMode?: string | null): D
   const sampleIds = new Set(VIDEO_GAME_IDS);
   const schedule = scheduleWithExtras(realCharts, mode, mode === "sample" ? sampleIds : realIds);
   const seasonRollup = mode === "real" && scope === "season" && imported.length === 0 ? getRealSeason() : null;
+  const realSeason = mode === "real" ? getRealSeason() : null;
   const provenance = mode === "real" ? getProvenance() : null;
   const team = seasonRollup ? seasonRollup.team : mergeTeam(charts);
   const players = seasonRollup
@@ -434,14 +435,24 @@ export function buildDashboard(scope: ScopeId, requestedMode?: string | null): D
       realCharted: mode === "real" ? realCharts.length : imported.length,
     },
     record:
-      mode === "real" && scope === "season"
-        ? { wins: 11, losses: 1 }
+      mode === "real" && scope === "season" && realSeason
+        ? { wins: realSeason.record.wins, losses: realSeason.record.losses }
         : {
             wins: SCHEDULE.filter((g) => g.result === "W").length,
             losses: SCHEDULE.filter((g) => g.result === "L").length,
           },
-    overallRecord: { wins: 12, losses: 2 },
-    videoRecord: { wins: 11, losses: 1, home: "10-0", road: "1-1" },
+    overallRecord: {
+      wins: SCHEDULE.filter((g) => g.result === "W").length,
+      losses: SCHEDULE.filter((g) => g.result === "L").length,
+    },
+    videoRecord: realSeason
+      ? {
+          wins: realSeason.record.wins,
+          losses: realSeason.record.losses,
+          home: `${realSeason.record.homeWins}-${realSeason.record.homeLosses}`,
+          road: `${realSeason.record.roadWins}-${realSeason.record.roadLosses}`,
+        }
+      : { wins: 12, losses: 1, home: "10-0", road: "2-1" },
     provenance: provenance
       ? {
           label: provenance.label,

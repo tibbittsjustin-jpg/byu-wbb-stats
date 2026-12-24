@@ -67,7 +67,7 @@ export default function ImportPage() {
           Data Import & Persistence
           <InfoButton statId="import-page" />
         </h1>
-        <p className="text-slate-600 mt-1">The 12 video-charted games are built in. Import a later game, or replace one built-in game only by importing that same game id.</p>
+        <p className="text-slate-600 mt-1">The 13 video-charted games are built in. Import a later game, or replace one built-in game only by importing that same game id.</p>
       </div>
 
       <Section title="Download schema / template" infoId="import-schema">
