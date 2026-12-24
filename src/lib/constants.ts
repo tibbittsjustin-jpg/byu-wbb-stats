@@ -36,6 +36,7 @@ export const SCHEDULE: ScheduleGame[] = [
   { id: "2026-12-09-southern-utah", date: "2026-12-09", opponent: "Southern Utah", opponentShort: "Southern Utah", location: "home", venue: "Marriott Center", byuScore: 70, oppScore: 57, result: "W", hasFullGameVideo: true, videoStatus: "charted", videoNote: "Video charted" },
   { id: "2026-12-12-california-baptist", date: "2026-12-12", opponent: "California Baptist", opponentShort: "Cal Baptist", location: "home", venue: "Marriott Center", byuScore: 96, oppScore: 53, result: "W", hasFullGameVideo: true, videoStatus: "charted", videoNote: "Video charted" },
   { id: "2026-12-15-weber-state", date: "2026-12-15", opponent: "Weber State", opponentShort: "Weber St.", location: "home", venue: "Marriott Center", byuScore: 81, oppScore: 57, result: "W", hasFullGameVideo: true, videoStatus: "charted", videoNote: "Video charted" },
+  { id: "2026-12-19-arizona", date: "2026-12-19", opponent: "Arizona", opponentShort: "Arizona", location: "away", venue: "McKale Center", byuScore: 74, oppScore: 71, result: "W", hasFullGameVideo: true, videoStatus: "charted", videoNote: "Video charted" },
 ];
 
 export const SCHEDULE_BY_ID = Object.fromEntries(SCHEDULE.map((g) => [g.id, g]));
@@ -124,4 +125,4 @@ export const SAMPLE_BANNER =
   "Sample Preview Data — awaiting charted games from WBball";
 
 export const REAL_PROVENANCE_LABEL =
-  "12/12 Video-Charted Games · Nov 3 – Dec 15, 2026 · 100% Film-Reconciled";
+  "13/13 Video-Charted Games · Nov 3 – Dec 19, 2026 · 100% Film-Reconciled";

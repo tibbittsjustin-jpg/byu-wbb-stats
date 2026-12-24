@@ -5,9 +5,9 @@ import { SCHEDULE } from "./constants";
 import { validateGameChart } from "./validate";
 
 describe("sample generation", () => {
-  it("creates charts for all 12 video games", () => {
+  it("creates charts for all 13 video games", () => {
     const games = generateAllSampleGames();
-    expect(games).toHaveLength(12);
+    expect(games).toHaveLength(13);
     expect(games.every((g) => g.source === "sample-preview")).toBe(true);
   });
 
@@ -53,14 +53,14 @@ describe("validation and dashboard", () => {
     expect(dash.emptyReason).toMatch(/audio only/i);
   });
 
-  it("launches in real charted mode with the reconciled 12-game season", () => {
+  it("launches in real charted mode with the reconciled 13-game season", () => {
     const dash = buildDashboard("season");
     expect(dash.mode).toBe("real");
     expect(dash.sampleActive).toBe(false);
-    expect(dash.record).toEqual({ wins: 11, losses: 1 });
-    expect(dash.overallRecord).toEqual({ wins: 12, losses: 2 });
-    expect(dash.kpis?.pts).toBe(956);
-    expect(dash.kpis?.oppPts).toBe(691);
+    expect(dash.record).toEqual({ wins: 12, losses: 1 });
+    expect(dash.overallRecord).toEqual({ wins: 13, losses: 2 });
+    expect(dash.kpis?.pts).toBe(1030);
+    expect(dash.kpis?.oppPts).toBe(762);
     expect(dash.players).toHaveLength(12);
     expect(dash.players.map((p) => p.name).sort()).toEqual([
       "Bolanle Yussuf",
@@ -76,16 +76,44 @@ describe("validation and dashboard", () => {
       "Sydney Benally",
       "Virginia Seumanutafa",
     ]);
-    expect(dash.players.reduce((sum, player) => sum + player.box.pts, 0)).toBe(950);
-    expect(dash.timeouts).toHaveLength(81);
-    expect(dash.timeoutKpis?.total).toBe(81);
-    expect(dash.timeoutKpis?.offensiveAtoPpp).toBeCloseTo(0.962, 3);
-    expect((dash.timeoutKpis?.defensiveStopRate ?? 0) * 100).toBeCloseTo(76.9, 1);
-    expect(dash.charting.chartedVideoGames).toBe(12);
-    expect(dash.provenance?.label).toContain("12/12 Video-Charted Games");
+    expect(dash.players.reduce((sum, player) => sum + player.box.pts, 0)).toBe(1024);
+    expect(dash.timeouts).toHaveLength(88);
+    expect(dash.timeoutKpis?.total).toBe(88);
+    expect(dash.timeoutKpis?.offensiveAtoPpp).toBeCloseTo(1.024, 3);
+    expect((dash.timeoutKpis?.defensiveStopRate ?? 0) * 100).toBeCloseTo(72.6, 1);
+    expect(dash.charting.chartedVideoGames).toBe(13);
+    expect(dash.provenance?.label).toContain("13/13 Video-Charted Games");
     const fairfield = dash.schedule.find((game) => game.id === "2026-11-27-fairfield");
     expect(fairfield?.videoNote).toBe("Audio Only (No Full-Game Video)");
     expect(fairfield?.charted).toBe(false);
+    const bostonCollege = dash.schedule.find((game) => game.id === "2026-11-28-boston-college");
+    expect(bostonCollege?.videoNote).toBe("Audio Only (No Full-Game Video)");
+    expect(bostonCollege?.charted).toBe(false);
+    const arizona = dash.schedule.find((game) => game.id === "2026-12-19-arizona");
+    expect(arizona?.charted).toBe(true);
+    expect(arizona?.byuScore).toBe(74);
+    expect(arizona?.oppScore).toBe(71);
+  });
+
+  it("loads Game 13 at Arizona with the reconciled charted box score", () => {
+    const dash = buildDashboard("2026-12-19-arizona", "real");
+    expect(dash.kpis?.pts).toBe(74);
+    expect(dash.kpis?.oppPts).toBe(71);
+    expect(dash.shots).toHaveLength(61);
+    expect(dash.shots.every((shot) => shot.zone !== "corner_3")).toBe(true);
+    expect(dash.shotContext?.assisted.threePm).toBe(8);
+    expect(dash.shotContext?.assisted.threePmAssisted).toBe(7);
+    expect(dash.timeouts).toHaveLength(7);
+    expect(dash.lineups.length).toBeGreaterThan(0);
+    expect(dash.onOff.length).toBeGreaterThan(0);
+    const gibb = dash.players.find((player) => player.playerId === "gibb");
+    expect(gibb?.box.pts).toBe(23);
+    expect(gibb?.box.minSec).toBe(1867);
+    for (const playerId of ["yussuf", "seumanutafa", "sakalas"]) {
+      const player = dash.players.find((row) => row.playerId === playerId);
+      expect(player?.box.minSec).toBe(0);
+      expect(player?.box.pts).toBe(0);
+    }
   });
 
   it("keeps audio-only games out of the real video-charted scope", () => {
@@ -98,7 +126,7 @@ describe("validation and dashboard", () => {
     const dash = buildDashboard("season", "sample");
     expect(dash.team?.biggestLead).toBeLessThan(80);
     expect(dash.team?.biggestRun).toBeLessThan(30);
-    expect((dash.team?.timeLeadingSec ?? 0) + (dash.team?.timeTrailingSec ?? 0)).toBeLessThan(12 * 2400);
+    expect((dash.team?.timeLeadingSec ?? 0) + (dash.team?.timeTrailingSec ?? 0)).toBeLessThan(13 * 2400);
   });
 
   it("keeps sample timeout scores from moving backwards within a game", () => {

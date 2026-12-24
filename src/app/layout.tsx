@@ -18,16 +18,16 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "BYU Women's Basketball 2026–27 Video Analytics",
-  description: "Film-reconciled video analytics for BYU Women's Basketball, 2026-27. Twelve video-charted games, Nov 3 – Dec 15, 2026.",
+  description: "Film-reconciled video analytics for BYU Women's Basketball, 2026-27. Thirteen video-charted games, Nov 3 – Dec 19, 2026.",
   openGraph: {
     title: "BYU Women's Basketball 2026–27 Video Analytics",
-    description: "12/12 video-charted games, Nov 3 – Dec 15, 2026. 100% film-reconciled BYU WBB analytics.",
+    description: "13/13 video-charted games, Nov 3 – Dec 19, 2026. 100% film-reconciled BYU WBB analytics.",
     type: "website",
   },
   twitter: {
     card: "summary",
     title: "BYU Women's Basketball 2026–27 Video Analytics",
-    description: "12/12 video-charted games, Nov 3 – Dec 15, 2026. 100% film-reconciled BYU WBB analytics.",
+    description: "13/13 video-charted games, Nov 3 – Dec 19, 2026. 100% film-reconciled BYU WBB analytics.",
   },
 };
 

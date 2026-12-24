@@ -65,8 +65,8 @@ export default function OverviewPage() {
           hint={
             data.scope === "season"
               ? data.mode === "real"
-                ? `Video-charted · Home ${data.videoRecord?.home ?? "10-0"} · Road ${data.videoRecord?.road ?? "1-1"} · Overall ${data.overallRecord?.wins ?? 12}–${data.overallRecord?.losses ?? 2}`
-                : "Through Dec 15, 2026"
+                ? `Video-charted · Home ${data.videoRecord?.home ?? "10-0"} · Road ${data.videoRecord?.road ?? "2-1"} · Overall ${data.overallRecord?.wins ?? 13}–${data.overallRecord?.losses ?? 2}`
+                : "Through Dec 19, 2026"
               : data.scopeLabel
           }
         />

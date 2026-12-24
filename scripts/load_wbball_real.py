@@ -47,6 +47,7 @@ GAMES = [
     ("game10_southern_utah", "2026-12-09-southern-utah", "2026-12-09", "Southern Utah", "home"),
     ("game11_cal_baptist", "2026-12-12-california-baptist", "2026-12-12", "California Baptist", "home"),
     ("game12_weber_state", "2026-12-15-weber-state", "2026-12-15", "Weber State", "home"),
+    ("game13_arizona", "2026-12-19-arizona", "2026-12-19", "Arizona", "away"),
 ]
 
 PLAY_LABELS = {
@@ -64,6 +65,9 @@ PLAY_LABELS = {
 }
 
 THREE_ZONES = {"corner_3_left", "corner_3_right", "above_break_3", "backcourt"}
+# Game 13 PBP uses a combined corner_3 label. The same game's official zone tables
+# place every three in above_break_3 and leave left/right corners at 0-0.
+ZONE_ALIASES = {"corner_3": "above_break_3"}
 
 
 def load_json(path: Path):
@@ -75,6 +79,14 @@ def find_one(directory: Path, pattern: str) -> Path:
     if not matches:
         raise FileNotFoundError(f"{pattern} not found under {directory}")
     return matches[0]
+
+
+def game_source_dir(source: Path, game_key: str) -> Path | None:
+    direct = source / game_key
+    if direct.exists():
+        return direct
+    matches = [path for path in source.rglob(game_key) if path.is_dir()]
+    return matches[0] if matches else None
 
 
 def game_stats_path(game_dir: Path, game_key: str) -> Path:
@@ -650,7 +662,7 @@ def map_shots(pbp: dict, game_id: str) -> list:
             {
                 "id": f"{game_id}-shot-{index}",
                 "playerId": pid(event["player"]),
-                "zone": event.get("zone"),
+                "zone": ZONE_ALIASES.get(event.get("zone"), event.get("zone")),
                 "made": made,
                 "assisted": bool(event.get("assisted_by")),
                 "assistedBy": NAME_TO_ID.get(event["assisted_by"]) if event.get("assisted_by") in NAME_TO_ID else None,
@@ -780,7 +792,9 @@ def official_from_game(stats: dict, log_row: dict | None) -> dict:
 
 
 def build_game(source: Path, game_key: str, schedule_id: str, date: str, opponent: str, location: str, log_row: dict | None, pre_audit: dict | None) -> dict:
-    game_dir = source / game_key
+    game_dir = game_source_dir(source, game_key)
+    if game_dir is None:
+        raise FileNotFoundError(f"{game_key} not found under {source}")
     stats = load_json(game_stats_path(game_dir, game_key))
     pbp = load_json(find_one(game_dir, f"{game_key[:6]}_pbp.json"))
     if not stats.get("pre_video_segment") and pbp.get("pre_video_segment"):
@@ -793,6 +807,9 @@ def build_game(source: Path, game_key: str, schedule_id: str, date: str, opponen
         stats["pre_video_segment"] = pre
     if pre and pre_audit and "pre_video_opp_unattributed_pts" not in pre:
         pre["pre_video_opp_unattributed_pts"] = pre_audit.get("pre_video_opp_pts", 0)
+        stats["pre_video_segment"] = pre
+    if pre and "pre_video_opp_unattributed_pts" not in pre and "pre_video_opp_pts" in pre:
+        pre["pre_video_opp_unattributed_pts"] = pre.get("pre_video_opp_pts", 0)
         stats["pre_video_segment"] = pre
     starters = {row["name"] for row in pbp.get("roster") or [] if row.get("starter")}
     players_raw = stats["players"]
@@ -821,7 +838,7 @@ def build_game(source: Path, game_key: str, schedule_id: str, date: str, opponen
         "byuScore": official["pts"],
         "oppScore": official["oppPts"],
         "source": "wbball-video-chart",
-        "chartedAt": "2026-12-19T00:00:00.000Z",
+        "chartedAt": "2026-12-23T20:07:00.000Z" if game_key == "game13_arizona" else "2026-12-19T00:00:00.000Z",
         "notes": note,
         "preVideo": stats.get("pre_video_segment"),
         "official": official,
@@ -870,17 +887,32 @@ def build_season(source: Path, games: list[dict]) -> dict:
         for timeout in game["timeouts"]:
             timeouts.append({**timeout, "gameId": game["gameId"], "opponent": game["opponent"], "date": game["date"]})
     ato = season["ato_summary"]["ALL"]
-    if ato["count"] != 81 or round(ato["off_ppp"], 3) != 0.962 or round(ato["def_stop_pct"], 1) != 76.9:
+    if ato["count"] != 88 or round(ato["off_ppp"], 3) != 1.024 or round(ato["def_stop_pct"], 1) != 72.6:
         raise SystemExit(f"ATO summary mismatch: {ato}")
-    if audit["byu_final_pts"] != 956 or audit["opp_final_pts"] != 691:
-        raise SystemExit("Season points do not reconcile to 956-691")
-    if sum(p["box"]["pts"] for p in players) != 950:
-        raise SystemExit("Visible player points do not sum to 950")
+    if audit["byu_final_pts"] != 1030 or audit["opp_final_pts"] != 762:
+        raise SystemExit("Season points do not reconcile to 1030-762")
+    if sum(p["box"]["pts"] for p in players) != 1024:
+        raise SystemExit("Visible player points do not sum to 1024")
     if len(players) != 12:
         raise SystemExit("Season roster is not 12 players")
+    video_wins = sum(1 for game in games if game["byuScore"] > game["oppScore"])
+    video_losses = len(games) - video_wins
+    home_wins = sum(1 for game in games if game["location"] == "home" and game["byuScore"] > game["oppScore"])
+    home_losses = sum(1 for game in games if game["location"] == "home" and game["byuScore"] < game["oppScore"])
+    road_wins = sum(1 for game in games if game["location"] == "away" and game["byuScore"] > game["oppScore"])
+    road_losses = sum(1 for game in games if game["location"] == "away" and game["byuScore"] < game["oppScore"])
+    if (video_wins, video_losses, home_wins, home_losses, road_wins, road_losses) != (12, 1, 10, 0, 2, 1):
+        raise SystemExit("Video-charted record does not reconcile to 12-1 (10-0 home, 2-1 road)")
     return {
-        "record": {"wins": 11, "losses": 1, "homeWins": 10, "homeLosses": 0, "roadWins": 1, "roadLosses": 1},
-        "overallRecord": {"wins": 12, "losses": 2},
+        "record": {
+            "wins": video_wins,
+            "losses": video_losses,
+            "homeWins": home_wins,
+            "homeLosses": home_losses,
+            "roadWins": road_wins,
+            "roadLosses": road_losses,
+        },
+        "overallRecord": {"wins": 13, "losses": 2},
         "official": official,
         "audit": audit,
         "team": map_team(team, official),
@@ -929,28 +961,38 @@ def main() -> None:
     games_dir = OUT / "games"
     games_dir.mkdir(parents=True, exist_ok=True)
     for game_key, schedule_id, date, opponent, location in GAMES:
+        out_path = games_dir / f"{schedule_id}.json"
+        if game_source_dir(source, game_key) is None:
+            if not out_path.exists():
+                raise SystemExit(f"Missing source and built-in chart for {game_key}")
+            chart = load_json(out_path)
+            games.append(chart)
+            print(f"kept {schedule_id} pts {chart['byuScore']}-{chart['oppScore']} shots {len(chart['shots'])} timeouts {len(chart['timeouts'])}")
+            continue
         chart = build_game(source, game_key, schedule_id, date, opponent, location, log_by_id.get(game_key), pre_by_id.get(game_key))
-        (games_dir / f"{schedule_id}.json").write_text(json.dumps(chart, separators=(",", ":")))
+        out_path.write_text(json.dumps(chart, separators=(",", ":")))
         games.append(chart)
         print(f"wrote {schedule_id} pts {chart['byuScore']}-{chart['oppScore']} shots {len(chart['shots'])} timeouts {len(chart['timeouts'])}")
     season = build_season(source, games)
     (OUT / "season.json").write_text(json.dumps(season, separators=(",", ":")))
+    audit = season["audit"]
+    ato = season["timeoutKpis"]
     provenance = {
-        "label": "12/12 Video-Charted Games · Nov 3 – Dec 15, 2026 · 100% Film-Reconciled",
-        "videoRecord": "11-1",
+        "label": "13/13 Video-Charted Games · Nov 3 – Dec 19, 2026 · 100% Film-Reconciled",
+        "videoRecord": "12-1",
         "videoHome": "10-0",
-        "videoRoad": "1-1",
-        "overallRecord": "12-2",
-        "byuPts": 956,
-        "oppPts": 691,
-        "visiblePlayerPts": 950,
-        "preVideoPts": 6,
-        "visibleMinutes": "2379:50",
-        "preVideoMinutes": "20:10",
-        "totalMinutes": "2400:00",
-        "timeouts": 81,
-        "offensiveAtoPpp": 0.962,
-        "defensiveStopPct": 76.9,
+        "videoRoad": "2-1",
+        "overallRecord": "13-2",
+        "byuPts": audit["byu_final_pts"],
+        "oppPts": audit["opp_final_pts"],
+        "visiblePlayerPts": audit["byu_visible_charted_pts"],
+        "preVideoPts": audit["byu_pre_video_pts"],
+        "visibleMinutes": audit["visible_player_min"],
+        "preVideoMinutes": audit["pre_video_player_min"],
+        "totalMinutes": audit["expected_player_min"],
+        "timeouts": ato["total"],
+        "offensiveAtoPpp": round(ato["offensiveAtoPpp"], 3),
+        "defensiveStopPct": round(ato["defensiveStopRate"] * 100, 1),
         "audioOnly": [
             {"date": "2026-11-27", "opponent": "Fairfield", "result": "L 60-62"},
             {"date": "2026-11-28", "opponent": "Boston College", "result": "W 79-56"},
