@@ -5,9 +5,9 @@ import { SCHEDULE } from "./constants";
 import { validateGameChart } from "./validate";
 
 describe("sample generation", () => {
-  it("creates charts for all 13 video games", () => {
+  it("creates charts for all 14 video games", () => {
     const games = generateAllSampleGames();
-    expect(games).toHaveLength(13);
+    expect(games).toHaveLength(14);
     expect(games.every((g) => g.source === "sample-preview")).toBe(true);
   });
 
@@ -53,14 +53,14 @@ describe("validation and dashboard", () => {
     expect(dash.emptyReason).toMatch(/audio only/i);
   });
 
-  it("launches in real charted mode with the reconciled 13-game season", () => {
+  it("launches in real charted mode with the reconciled 14-game season", () => {
     const dash = buildDashboard("season");
     expect(dash.mode).toBe("real");
     expect(dash.sampleActive).toBe(false);
-    expect(dash.record).toEqual({ wins: 12, losses: 1 });
-    expect(dash.overallRecord).toEqual({ wins: 13, losses: 2 });
-    expect(dash.kpis?.pts).toBe(1030);
-    expect(dash.kpis?.oppPts).toBe(762);
+    expect(dash.record).toEqual({ wins: 12, losses: 2 });
+    expect(dash.overallRecord).toEqual({ wins: 13, losses: 3 });
+    expect(dash.kpis?.pts).toBe(1088);
+    expect(dash.kpis?.oppPts).toBe(828);
     expect(dash.players).toHaveLength(12);
     expect(dash.players.map((p) => p.name).sort()).toEqual([
       "Bolanle Yussuf",
@@ -76,13 +76,13 @@ describe("validation and dashboard", () => {
       "Sydney Benally",
       "Virginia Seumanutafa",
     ]);
-    expect(dash.players.reduce((sum, player) => sum + player.box.pts, 0)).toBe(1024);
-    expect(dash.timeouts).toHaveLength(88);
-    expect(dash.timeoutKpis?.total).toBe(88);
-    expect(dash.timeoutKpis?.offensiveAtoPpp).toBeCloseTo(1.024, 3);
-    expect((dash.timeoutKpis?.defensiveStopRate ?? 0) * 100).toBeCloseTo(72.6, 1);
-    expect(dash.charting.chartedVideoGames).toBe(13);
-    expect(dash.provenance?.label).toContain("13/13 Video-Charted Games");
+    expect(dash.players.reduce((sum, player) => sum + player.box.pts, 0)).toBe(1082);
+    expect(dash.timeouts).toHaveLength(94);
+    expect(dash.timeoutKpis?.total).toBe(94);
+    expect(dash.timeoutKpis?.offensiveAtoPpp).toBeCloseTo(1.022, 3);
+    expect((dash.timeoutKpis?.defensiveStopRate ?? 0) * 100).toBeCloseTo(71.1, 1);
+    expect(dash.charting.chartedVideoGames).toBe(14);
+    expect(dash.provenance?.label).toContain("14/14 Video-Charted Games");
     const fairfield = dash.schedule.find((game) => game.id === "2026-11-27-fairfield");
     expect(fairfield?.videoNote).toBe("Audio Only (No Full-Game Video)");
     expect(fairfield?.charted).toBe(false);
@@ -93,6 +93,35 @@ describe("validation and dashboard", () => {
     expect(arizona?.charted).toBe(true);
     expect(arizona?.byuScore).toBe(74);
     expect(arizona?.oppScore).toBe(71);
+    const kansasState = dash.schedule.find((game) => game.id === "2026-12-30-kansas-state");
+    expect(kansasState?.charted).toBe(true);
+    expect(kansasState?.byuScore).toBe(58);
+    expect(kansasState?.oppScore).toBe(66);
+  });
+
+  it("loads Game 14 vs Kansas State with the reconciled charted box score and data note", () => {
+    const dash = buildDashboard("2026-12-30-kansas-state", "real");
+    expect(dash.kpis?.pts).toBe(58);
+    expect(dash.kpis?.oppPts).toBe(66);
+    expect(dash.shots).toHaveLength(52);
+    expect(dash.shots.filter((shot) => shot.playerId == null)).toHaveLength(6);
+    expect(dash.timeouts).toHaveLength(6);
+    expect(dash.lineups.length).toBeGreaterThan(0);
+    expect(dash.onOff.length).toBeGreaterThan(0);
+    expect(dash.preVideoNote).toMatch(/25 play-by-play events are marked inferred/);
+    expect(dash.preVideoNote).toMatch(/9 are marked unidentified/);
+    expect(dash.preVideoNote).toMatch(/Substitution timing is partly inferred/);
+    expect(dash.preVideoNote).toMatch(/Three BYU fouls could not be tied to a player/);
+    const gibb = dash.players.find((player) => player.playerId === "gibb");
+    expect(gibb?.box.pts).toBe(24);
+    const taylor = dash.players.find((player) => player.playerId === "taylor");
+    expect(taylor?.box.pts).toBe(11);
+    expect(taylor?.box.reb).toBe(7);
+    for (const playerId of ["seumanutafa", "sakalas"]) {
+      const player = dash.players.find((row) => row.playerId === playerId);
+      expect(player?.box.minSec).toBe(0);
+      expect(player?.box.pts).toBe(0);
+    }
   });
 
   it("loads Game 13 at Arizona with the reconciled charted box score", () => {
@@ -126,7 +155,7 @@ describe("validation and dashboard", () => {
     const dash = buildDashboard("season", "sample");
     expect(dash.team?.biggestLead).toBeLessThan(80);
     expect(dash.team?.biggestRun).toBeLessThan(30);
-    expect((dash.team?.timeLeadingSec ?? 0) + (dash.team?.timeTrailingSec ?? 0)).toBeLessThan(13 * 2400);
+    expect((dash.team?.timeLeadingSec ?? 0) + (dash.team?.timeTrailingSec ?? 0)).toBeLessThan(14 * 2400);
   });
 
   it("keeps sample timeout scores from moving backwards within a game", () => {
