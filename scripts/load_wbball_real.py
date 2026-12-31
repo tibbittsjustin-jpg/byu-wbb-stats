@@ -48,6 +48,7 @@ GAMES = [
     ("game11_cal_baptist", "2026-12-12-california-baptist", "2026-12-12", "California Baptist", "home"),
     ("game12_weber_state", "2026-12-15-weber-state", "2026-12-15", "Weber State", "home"),
     ("game13_arizona", "2026-12-19-arizona", "2026-12-19", "Arizona", "away"),
+    ("game14_kansas_state", "2026-12-30-kansas-state", "2026-12-30", "Kansas State", "home"),
 ]
 
 PLAY_LABELS = {
@@ -658,10 +659,18 @@ def map_shots(pbp: dict, game_id: str) -> list:
         index += 1
         made = event["type"].endswith("make")
         contested = event.get("contested")
+        player_name = event.get("player")
+        if player_name:
+            player_id = pid(player_name)
+        elif event.get("confidence") == "unidentified" or event.get("is_team"):
+            # Keep unidentified team attempts on the team chart without assigning a player.
+            player_id = None
+        else:
+            raise KeyError(f"Shot is missing a player name in {game_id}")
         shots.append(
             {
                 "id": f"{game_id}-shot-{index}",
-                "playerId": pid(event["player"]),
+                "playerId": player_id,
                 "zone": ZONE_ALIASES.get(event.get("zone"), event.get("zone")),
                 "made": made,
                 "assisted": bool(event.get("assisted_by")),
@@ -828,6 +837,12 @@ def build_game(source: Path, game_key: str, schedule_id: str, date: str, opponen
     note = None
     if stats.get("pre_video_segment"):
         note = stats["pre_video_segment"].get("note") or stats["pre_video_segment"].get("description")
+    if game_key == "game14_kansas_state":
+        note = (
+            "Game 14 data note: 25 play-by-play events are marked inferred and 9 are marked unidentified, "
+            "including unidentified team shot attempts. Substitution timing is partly inferred. "
+            "Three BYU fouls could not be tied to a player."
+        )
     return {
         "schemaVersion": "1.0.0",
         "gameId": schedule_id,
@@ -838,7 +853,13 @@ def build_game(source: Path, game_key: str, schedule_id: str, date: str, opponen
         "byuScore": official["pts"],
         "oppScore": official["oppPts"],
         "source": "wbball-video-chart",
-        "chartedAt": "2026-12-23T20:07:00.000Z" if game_key == "game13_arizona" else "2026-12-19T00:00:00.000Z",
+        "chartedAt": (
+            "2026-12-31T16:55:00.000Z"
+            if game_key == "game14_kansas_state"
+            else "2026-12-23T20:07:00.000Z"
+            if game_key == "game13_arizona"
+            else "2026-12-19T00:00:00.000Z"
+        ),
         "notes": note,
         "preVideo": stats.get("pre_video_segment"),
         "official": official,
@@ -887,12 +908,12 @@ def build_season(source: Path, games: list[dict]) -> dict:
         for timeout in game["timeouts"]:
             timeouts.append({**timeout, "gameId": game["gameId"], "opponent": game["opponent"], "date": game["date"]})
     ato = season["ato_summary"]["ALL"]
-    if ato["count"] != 88 or round(ato["off_ppp"], 3) != 1.024 or round(ato["def_stop_pct"], 1) != 72.6:
+    if ato["count"] != 94 or round(ato["off_ppp"], 3) != 1.022 or round(ato["def_stop_pct"], 1) != 71.1:
         raise SystemExit(f"ATO summary mismatch: {ato}")
-    if audit["byu_final_pts"] != 1030 or audit["opp_final_pts"] != 762:
-        raise SystemExit("Season points do not reconcile to 1030-762")
-    if sum(p["box"]["pts"] for p in players) != 1024:
-        raise SystemExit("Visible player points do not sum to 1024")
+    if audit["byu_final_pts"] != 1088 or audit["opp_final_pts"] != 828:
+        raise SystemExit("Season points do not reconcile to 1088-828")
+    if sum(p["box"]["pts"] for p in players) != 1082:
+        raise SystemExit("Visible player points do not sum to 1082")
     if len(players) != 12:
         raise SystemExit("Season roster is not 12 players")
     video_wins = sum(1 for game in games if game["byuScore"] > game["oppScore"])
@@ -901,8 +922,8 @@ def build_season(source: Path, games: list[dict]) -> dict:
     home_losses = sum(1 for game in games if game["location"] == "home" and game["byuScore"] < game["oppScore"])
     road_wins = sum(1 for game in games if game["location"] == "away" and game["byuScore"] > game["oppScore"])
     road_losses = sum(1 for game in games if game["location"] == "away" and game["byuScore"] < game["oppScore"])
-    if (video_wins, video_losses, home_wins, home_losses, road_wins, road_losses) != (12, 1, 10, 0, 2, 1):
-        raise SystemExit("Video-charted record does not reconcile to 12-1 (10-0 home, 2-1 road)")
+    if (video_wins, video_losses, home_wins, home_losses, road_wins, road_losses) != (12, 2, 10, 1, 2, 1):
+        raise SystemExit("Video-charted record does not reconcile to 12-2 (10-1 home, 2-1 road)")
     return {
         "record": {
             "wins": video_wins,
@@ -912,7 +933,7 @@ def build_season(source: Path, games: list[dict]) -> dict:
             "roadWins": road_wins,
             "roadLosses": road_losses,
         },
-        "overallRecord": {"wins": 13, "losses": 2},
+        "overallRecord": {"wins": 13, "losses": 3},
         "official": official,
         "audit": audit,
         "team": map_team(team, official),
@@ -978,11 +999,11 @@ def main() -> None:
     audit = season["audit"]
     ato = season["timeoutKpis"]
     provenance = {
-        "label": "13/13 Video-Charted Games · Nov 3 – Dec 19, 2026 · 100% Film-Reconciled",
-        "videoRecord": "12-1",
-        "videoHome": "10-0",
+        "label": "14/14 Video-Charted Games · Nov 3 – Dec 30, 2026 · Score and Minutes Reconciled",
+        "videoRecord": "12-2",
+        "videoHome": "10-1",
         "videoRoad": "2-1",
-        "overallRecord": "13-2",
+        "overallRecord": "13-3",
         "byuPts": audit["byu_final_pts"],
         "oppPts": audit["opp_final_pts"],
         "visiblePlayerPts": audit["byu_visible_charted_pts"],

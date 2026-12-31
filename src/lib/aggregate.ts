@@ -452,7 +452,7 @@ export function buildDashboard(scope: ScopeId, requestedMode?: string | null): D
           home: `${realSeason.record.homeWins}-${realSeason.record.homeLosses}`,
           road: `${realSeason.record.roadWins}-${realSeason.record.roadLosses}`,
         }
-      : { wins: 12, losses: 1, home: "10-0", road: "2-1" },
+      : { wins: 12, losses: 2, home: "10-1", road: "2-1" },
     provenance: provenance
       ? {
           label: provenance.label,

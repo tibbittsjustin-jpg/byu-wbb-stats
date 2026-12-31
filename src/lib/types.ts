@@ -333,7 +333,7 @@ export interface TeamChart {
 
 export interface ShotEvent {
   id: string;
-  playerId: string;
+  playerId: string | null;
   zone: string;
   made: boolean;
   assisted: boolean;

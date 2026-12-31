@@ -31,6 +31,7 @@ const ALL_VIDEO = [
   "2026-12-12-california-baptist",
   "2026-12-15-weber-state",
   "2026-12-19-arizona",
+  "2026-12-30-kansas-state",
 ];
 
 export const PROFILES: PlayerProfile[] = [
